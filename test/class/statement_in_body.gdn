@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b32:test/class/statement_in_body.lox
+lend

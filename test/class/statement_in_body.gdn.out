@@ -1,0 +1,9 @@
+#stdout
+b0:
+#stderr
+b230:test/class/statement_in_body.lox(2:5) Error: Class bodies can only contain class definitions, function definitions or variable definitions.
+        print 6; // Expect error: Only definitions allowed in class body.
+        ^^^^^^^
+
+#exit_code
+i:1

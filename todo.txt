@@ -1,6 +1,8 @@
 This is just a list to write down stuff to do as I come across it.
 
 - Classes
+    - Do classes close over things? Probably no.
+    - Can closures inside a class access things outside a class? Probably no.
 
 ----------------------------------------------------------------------
 

@@ -139,6 +139,9 @@ analyze :: proc(analyzer: ^Analyzer, ast: ^Ast) {
         defer remove_scope_info(analyzer)
 
         for child in ast_class.body.children {
+            if child.type != .VarDefinition && child.type != .Class && child.type != .Function {
+                report_error(analyzer.file, child.span, "Class bodies can only contain class definitions, function definitions or variable definitions.")
+            }
             analyze(analyzer, child)
         }
 
@@ -232,6 +235,7 @@ analyze :: proc(analyzer: ^Analyzer, ast: ^Ast) {
     case .Bool:   // Ignore
     case .String: // Ignore
     case .Nil:    // Ignore
+    case .This:   // Ignore
 
     case .If:
         ast_if := cast(^Ast_If)ast
@@ -319,6 +323,13 @@ analyze :: proc(analyzer: ^Analyzer, ast: ^Ast) {
         }
 
         analyze(analyzer, ast_assign.right)
+
+    case .PropertyAccess:
+        ast_access := cast(^Ast_Property_Access)ast
+
+        analyze(analyzer, ast_access.left)
+        // @Incomplete: Ideally we'd verify that the property exists on the object we're accessing.
+        // In the usual definition of Lox, you can assign to non-existant properties. I think that's just a bad idea in general.
     }
 }
 

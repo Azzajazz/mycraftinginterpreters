@@ -44,6 +44,7 @@ Ast_Type :: enum {
     String,
     Bool,
     Nil,
+    This,
    
     Negate,
     Not,
@@ -63,6 +64,7 @@ Ast_Type :: enum {
     Var,
     Call,
     Assign,
+    PropertyAccess,
 }
 
 Ast :: struct {
@@ -176,6 +178,10 @@ Ast_Nil :: struct {
     using expr: Ast_Expression,
 }
 
+Ast_This :: struct {
+    using expr: Ast_Expression,
+}
+
 Ast_Unary_Operator :: struct {
     using expr: Ast_Expression,
 
@@ -192,17 +198,18 @@ Ast_Binary_Operator :: struct {
     right: ^Ast_Expression,
 }
 
-Ast_Plus         :: distinct Ast_Binary_Operator
-Ast_Minus        :: distinct Ast_Binary_Operator
-Ast_Times        :: distinct Ast_Binary_Operator
-Ast_Divide       :: distinct Ast_Binary_Operator
-Ast_Not_Equal    :: distinct Ast_Binary_Operator
-Ast_Equal        :: distinct Ast_Binary_Operator
-Ast_Less         :: distinct Ast_Binary_Operator
-Ast_LessEqual    :: distinct Ast_Binary_Operator
-Ast_Greater      :: distinct Ast_Binary_Operator
-Ast_GreaterEqual :: distinct Ast_Binary_Operator
-Ast_Assign       :: distinct Ast_Binary_Operator
+Ast_Plus            :: distinct Ast_Binary_Operator
+Ast_Minus           :: distinct Ast_Binary_Operator
+Ast_Times           :: distinct Ast_Binary_Operator
+Ast_Divide          :: distinct Ast_Binary_Operator
+Ast_Not_Equal       :: distinct Ast_Binary_Operator
+Ast_Equal           :: distinct Ast_Binary_Operator
+Ast_Less            :: distinct Ast_Binary_Operator
+Ast_LessEqual       :: distinct Ast_Binary_Operator
+Ast_Greater         :: distinct Ast_Binary_Operator
+Ast_GreaterEqual    :: distinct Ast_Binary_Operator
+Ast_Assign          :: distinct Ast_Binary_Operator
+Ast_Property_Access :: distinct Ast_Binary_Operator
 
 Ast_Var :: struct {
     using expr: Ast_Expression,
@@ -238,6 +245,7 @@ ast_types := map[typeid]Ast_Type {
     Ast_String = .String,
     Ast_Bool = .Bool,
     Ast_Nil = .Nil,
+    Ast_This = .This,
     Ast_Negate = .Negate,
     Ast_Not = .Not,
     Ast_Plus = .Plus,
@@ -250,6 +258,8 @@ ast_types := map[typeid]Ast_Type {
     Ast_LessEqual = .LessEqual,
     Ast_Greater = .Greater,
     Ast_GreaterEqual = .GreaterEqual,
+    Ast_Property_Access = .PropertyAccess,
+
     Ast_Var = .Var,
     Ast_Call = .Call,
 }
@@ -464,6 +474,12 @@ dump_ast :: proc(ast: ^Ast, indent := 0) {
         dump_indent(indent)
         fmt.println("  nil")
 
+    case .This:
+        ast_this := cast(^Ast_This)ast
+
+        dump_indent(indent)
+        fmt.println("  this")
+
     case .Negate: fallthrough
     case .Not:
         operator := cast(^Ast_Unary_Operator)ast
@@ -483,6 +499,7 @@ dump_ast :: proc(ast: ^Ast, indent := 0) {
     case .LessEqual: fallthrough
     case .Greater: fallthrough
     case .GreaterEqual:
+    case .PropertyAccess:
         operator := cast(^Ast_Binary_Operator)ast
 
         dump_indent(indent)
@@ -520,6 +537,7 @@ dump_ast :: proc(ast: ^Ast, indent := 0) {
     }
     dump_indent(indent)
     fmt.println(")")
+
 }
 
 Parser :: struct {
@@ -958,6 +976,7 @@ binding_powers := map[Token_Type]int{
     .Star = 20,
     .Slash = 20,
     .Equal = 30,
+    .Dot = 40,
 }
 
 parse_expression :: proc(parser: ^Parser, max_binding_power := MIN_BINDING_POWER) -> ^Ast_Expression {
@@ -1000,6 +1019,8 @@ parse_expression :: proc(parser: ^Parser, max_binding_power := MIN_BINDING_POWER
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Greater, left.span.start, right.span.end, parser)
         case .GreaterEqual:
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_GreaterEqual, left.span.start, right.span.end, parser)
+        case .Dot:
+            ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Property_Access, left.span.start, right.span.start, parser)
         }
 
         assert(ast_operator != nil)
@@ -1065,6 +1086,10 @@ parse_expression_leaf :: proc(parser: ^Parser) -> ^Ast_Expression {
 
         case .Nil:
             ast := new_ast_node(Ast_Nil, token.code_index, token.code_index + 3,  parser)
+            expr = ast
+
+        case .This:
+            ast := new_ast_node(Ast_This, token.code_index, token.code_index + 3,  parser)
             expr = ast
 
         case .Identifier:

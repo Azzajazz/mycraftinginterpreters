@@ -1,0 +1,3 @@
+class Foo {
+    print 6; // Expect error: Only definitions allowed in class body.
+}
