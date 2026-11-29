@@ -498,7 +498,7 @@ dump_ast :: proc(ast: ^Ast, indent := 0) {
     case .Less: fallthrough
     case .LessEqual: fallthrough
     case .Greater: fallthrough
-    case .GreaterEqual:
+    case .GreaterEqual: fallthrough
     case .PropertyAccess:
         operator := cast(^Ast_Binary_Operator)ast
 

@@ -13,25 +13,47 @@ Function :: struct {
     enclosing_environment: ^Environment,
 }
 
-Value :: union {
+Class :: struct {
+    ast: ^Ast_Class,
+    enclosing_environment: ^Environment,
+}
+
+Instance :: struct {
+    class: ^Class,
+    //objects: map[string]Value,
+}
+
+Object :: union {
+    Function,
+    Class,
+    Instance,
+}
+
+Reference :: union {
+    // These values are copied when referenced.
     string,
     f32,
     bool,
-    Function,
     Native_Function,
-    ^Ast_Class,
+
+    // These values are not copied when referenced.
+    ^Function,
+    ^Class,
+    ^Instance
 }
 
-get_value_type_name :: proc(value: Value) -> string {
-    switch _ in value {
+get_type_name_from_ref :: proc(ref: Reference) -> string {
+    switch v in ref {
     case nil:    return "nil"
     case string: return "string"
     case f32:    return "number"
     case bool:   return "bool"
-    case Function, Native_Function: 
+    case ^Function, Native_Function: 
         return "function"
-    case ^Ast_Class:
+    case ^Class:
         return "class"
+    case ^Instance:
+        return v.class.ast.name
     }
 
     unreachable()
@@ -45,7 +67,7 @@ Environment :: struct {
     parent: ^Environment,
     children: [dynamic]^Environment,
 
-    objects: map[string]Value,
+    objects: map[string]Reference,
 
     flags: bit_set[Environment_Flag],
 }
@@ -87,6 +109,7 @@ Interp :: struct {
 
     // @Temporary? Linear allocator to store runtime constructed strings.
     strings_allocator: runtime.Allocator,
+    object_allocator: runtime.Allocator,
 }
 
 make_environment :: proc(parent: ^Environment) -> ^Environment {
@@ -167,20 +190,25 @@ report_error :: proc(file: ^Lox_File, span: Lexical_Span, format: string, args: 
     os.exit(1)
 }
 
-evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_value: Value, did_return: bool) {
+evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_ref: Reference, did_return: bool) {
     #partial switch ast.type {
     case .Function:
-        function := cast(^Ast_Function)ast
+        ast_function := cast(^Ast_Function)ast
 
-        interp.current_environment.objects[function.name] = Function {
-            ast = function,
-            enclosing_environment = interp.current_environment,
-        }
+        function := new(Function, interp.object_allocator)
+        function.ast = ast_function
+        function.enclosing_environment = interp.current_environment
+
+        interp.current_environment.objects[ast_function.name] = function
 
     case .Class:
-        class := cast(^Ast_Class)ast
+        ast_class := cast(^Ast_Class)ast
 
-        interp.current_environment.objects[class.name] = class
+        class := new(Class, interp.object_allocator)
+        class.ast = ast_class
+        class.enclosing_environment = interp.current_environment
+
+        interp.current_environment.objects[ast_class.name] = class
 
     case .Scope:
         scope := cast(^Ast_Scope)ast
@@ -190,40 +218,40 @@ evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_value: Value, did_return
         defer interp.current_environment = env.parent
 
         for child in scope.children {
-            return_value, did_return = evaluate(interp, child)
-            if did_return do return return_value, did_return
+            return_ref, did_return = evaluate(interp, child)
+            if did_return do return return_ref, did_return
         }
 
     case .If:
         ast_if := cast(^Ast_If)ast
 
-        condition_value := evaluate_expression(interp, ast_if.condition)
-        condition_is_true := convert_to_boolean(condition_value)
+        condition_ref := evaluate_expression(interp, ast_if.condition)
+        condition_is_true := convert_to_boolean(condition_ref)
 
-        value: Value
+        ref: Reference
         returned: bool
         if condition_is_true {
-            value, returned = evaluate(interp, ast_if.if_true)
+            ref, returned = evaluate(interp, ast_if.if_true)
 
         } else if ast_if.if_false != nil {
-            value, returned = evaluate(interp, ast_if.if_false)
+            ref, returned = evaluate(interp, ast_if.if_false)
         }
-        if returned do return value, returned
+        if returned do return ref, returned
 
     case .While:
         ast_while := cast(^Ast_While)ast
 
         for {
-            condition_value := evaluate_expression(interp, ast_while.condition)
+            condition_ref := evaluate_expression(interp, ast_while.condition)
 
-            condition_is_true := convert_to_boolean(condition_value)
+            condition_is_true := convert_to_boolean(condition_ref)
             if !condition_is_true do break
 
             // @Performance: If the body of the while is a block, then this will
             // create a new environment per iteration. We could probably reuse the same
             // environment.
-            return_value, did_return = evaluate(interp, ast_while.body)
-            if did_return do return return_value, did_return
+            return_ref, did_return = evaluate(interp, ast_while.body)
+            if did_return do return return_ref, did_return
         }
 
     case .For:
@@ -244,17 +272,17 @@ evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_value: Value, did_return
 
         for {
             if ast_for.condition != nil {
-                condition_value := evaluate_expression(interp, ast_for.condition)
+                condition_ref := evaluate_expression(interp, ast_for.condition)
 
-                condition_is_true := convert_to_boolean(condition_value)
+                condition_is_true := convert_to_boolean(condition_ref)
                 if !condition_is_true do break
             }
 
             // @Performance: If the body of the while is a block, then this will
             // create a new environment per iteration. We could probably reuse the same
             // environment.
-            return_value, did_return = evaluate(interp, ast_for.body)
-            if did_return do return return_value, did_return
+            return_ref, did_return = evaluate(interp, ast_for.body)
+            if did_return do return return_ref, did_return
 
             if ast_for.incrementer != nil {
                 evaluate(interp, ast_for.incrementer)
@@ -263,29 +291,31 @@ evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_value: Value, did_return
     
     case .Print:
         ast_print := cast(^Ast_Print)ast
-        value := evaluate_expression(interp, ast_print.expr)
-        switch v in value {
+        ref := evaluate_expression(interp, ast_print.expr)
+        switch v in ref {
             case nil:
                 fmt.println("nil")
             case f32, string, bool:
                 fmt.println(v)
-            case Function:
+            case ^Function:
                 fmt.printfln("<fn %v>", v.ast.name)
             case Native_Function:
                 fmt.printfln("<native fn %v>", v)
-            case ^Ast_Class:
-                fmt.printfln("<class %v>", v.name)
+            case ^Class:
+                fmt.printfln("<class %v>", v.ast.name)
+            case ^Instance:
+                fmt.printfln("<instance of %v>", v.class.ast.name)
         }
 
     case .VarDefinition:
         ast_var_def := cast(^Ast_Var_Definition)ast
-        value := evaluate_expression(interp, ast_var_def.value, ast_var_def.name)
-        interp.current_environment.objects[ast_var_def.name] = value
+        ref := evaluate_expression(interp, ast_var_def.value, ast_var_def.name)
+        interp.current_environment.objects[ast_var_def.name] = ref
 
     case .Return:
         ast_return := cast(^Ast_Return)ast
 
-        expr: Value = nil
+        expr: Reference = nil
         if ast_return.expr != nil {
             expr = evaluate_expression(interp, ast_return.expr)
         }
@@ -300,10 +330,10 @@ evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_value: Value, did_return
 
     }
 
-    return Value{}, false
+    return Reference{}, false
 }
 
-evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_name := "") -> Value {
+evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_name := "") -> Reference {
     assert(is_expression(expr))
     #partial switch expr.type {
         case .Number:
@@ -328,7 +358,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             op, op_is_num := operand.(f32)
 
             if !op_is_num {
-                report_error(interp.file, expr.span, "The negation operator '-' can only be applied to a 'number'. Here, the argument has type '%v'.", get_value_type_name(operand))
+                report_error(interp.file, expr.span, "The negation operator '-' can only be applied to a 'number'. Here, the argument has type '%v'.", get_type_name_from_ref(operand))
             }
 
             return -op
@@ -358,7 +388,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                 }
             }
 
-            report_error(interp.file, expr.span, "'+' can only be applied to two 'number's or two 'string's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+            report_error(interp.file, expr.span, "'+' can only be applied to two 'number's or two 'string's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
 
         case .Times:
             ast_times := cast(^Ast_Times)expr
@@ -369,7 +399,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'*' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'*' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num * right_num
@@ -383,7 +413,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'/' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'/' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num / right_num
@@ -397,7 +427,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'-' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'-' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num - right_num
@@ -423,12 +453,16 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                 r, r_is_bool := right.(bool)
                 return !r_is_bool || l != r
 
-            case Function, Native_Function:
+            case ^Function, Native_Function:
                 // @Audit: When does it make sense to compare functions not equal?
                 return true
 
-            case ^Ast_Class:
+            case ^Class:
                 // @Audit: When does it make sense to compare classes not equal?
+                return true
+
+            case ^Instance:
+                // @Audit: When does it make sense to compare instances not equal?
                 return true
             }
 
@@ -453,12 +487,16 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                 r, r_is_bool := right.(bool)
                 return r_is_bool && l == r
 
-            case Function, Native_Function:
+            case ^Function, Native_Function:
                 // @Audit: When does it make sense to compare functions equal?
                 return false
 
-            case ^Ast_Class:
+            case ^Class:
                 // @Audit: When does it make sense to compare classes equal?
+                return false
+
+            case ^Instance:
+                // @Audit: When does it make sense to compare instances equal?
                 return false
             }
 
@@ -470,7 +508,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'<' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'<' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num < right_num
@@ -483,7 +521,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'<=' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'<=' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num <= right_num
@@ -496,7 +534,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'>' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'>' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num > right_num
@@ -509,7 +547,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             left_num, left_is_num := left.(f32)
             right_num, right_is_num := right.(f32)
             if !left_is_num || !right_is_num {
-                report_error(interp.file, expr.span, "'>=' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_value_type_name(left), get_value_type_name(right))
+                report_error(interp.file, expr.span, "'>=' can only be applied to two 'number's. Here, the left operand has type '%v' and the right operand has type '%v'.", get_type_name_from_ref(left), get_type_name_from_ref(right))
             }
 
             return left_num >= right_num
@@ -522,18 +560,18 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                 return cast(Native_Function)ast_var.name
             }
 
-            value, value_found := lookup_identifier(interp, ast_var.name, ast_var.hops_to_resolve)
-            assert(value_found)
+            ref, ref_found := lookup_identifier(interp, ast_var.name, ast_var.hops_to_resolve)
+            assert(ref_found)
             
-            return value^
+            return ref^
 
         case .Call:
             ast_call := cast(^Ast_Call)expr
 
-            identifier_value := evaluate_expression(interp, ast_call.identifier_expr)
+            identifier_ref := evaluate_expression(interp, ast_call.identifier_expr)
 
-            #partial switch id in identifier_value {
-            case Function:
+            #partial switch id in identifier_ref {
+            case ^Function:
                 if len(ast_call.args) != len(id.ast.params) {
                     report_error(interp.file, expr.span, "Function was called with the incorrect number of arguments. Expected %v arguments, got %v.", len(id.ast.params), len(ast_call.args))
                 }
@@ -544,16 +582,16 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
 
                 // Bind the values of the arguments to the parameters in the body scope.
                 for i in 0..<len(ast_call.args) {
-                    value := evaluate_expression(interp, ast_call.args[i])
-                    env.objects[id.ast.params[i]] = value
+                    ref := evaluate_expression(interp, ast_call.args[i])
+                    env.objects[id.ast.params[i]] = ref
                 }
 
                 interp.current_environment = env
                 defer interp.current_environment = old_env
                 
                 for child in id.ast.body.children {
-                    value, returned := evaluate(interp, child)
-                    if returned do return value
+                    ref, returned := evaluate(interp, child)
+                    if returned do return ref
                 }
 
                 return nil
@@ -573,10 +611,10 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             assert(ast_assign.left.type == .Var)
             left := cast(^Ast_Var)ast_assign.left
 
-            value_slot, value_slot_found := lookup_identifier(interp, left.name, left.hops_to_resolve)
-            value_slot^ = evaluate_expression(interp, ast_assign.right)
+            ref_slot, ref_slot_found := lookup_identifier(interp, left.name, left.hops_to_resolve)
+            ref_slot^ = evaluate_expression(interp, ast_assign.right)
 
-            return value_slot^
+            return ref_slot^
 
         case:
             report_internal_error("AST type %v is not an expression type.", expr.type)
@@ -585,35 +623,24 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
     unreachable()
 }
 
-set_value :: proc(interp: ^Interp, name: string, value: Value, hops: int) {
-    env := interp.current_environment
-    for _ in 0..<hops {
-        env = env.parent
-    }
-
-    env.objects[name] = value
-}
-
-// @Unsafe! Don't hold onto the pointer to the Value any longer than you need to, since it may
+// @Unsafe! Don't hold onto the pointer to the Reference any longer than you need to, since it may
 // get moved in memory by subsequent declarations causing the underlying variable map to resize.
-lookup_identifier :: proc(interp: ^Interp, name: string, hops: int) -> (value: ^Value, value_found: bool) {
+lookup_identifier :: proc(interp: ^Interp, name: string, hops: int) -> (^Reference, bool) {
     env := interp.current_environment
     for _ in 0..<hops {
         // If we had to actually hop backwards, then we should not free this
         // environment when we exit it, since we can still access it from an
         // outer environment.
-        env.flags += {.NoFree}
+        // env.flags += {.NoFree}
         env = env.parent
     }
 
-    value, value_found = &env.objects[name]
-    if value_found do return value, value_found
-
-    return nil, false
+    ref, ref_found := &env.objects[name]
+    return ref, ref_found
 }
 
-convert_to_boolean :: proc(value: Value) -> bool {
-    #partial switch v in value {
+convert_to_boolean :: proc(ref: Reference) -> bool {
+    #partial switch v in ref {
     case bool:
         return v
     case nil:

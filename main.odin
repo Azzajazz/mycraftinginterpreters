@@ -104,11 +104,21 @@ main :: proc() {
         defer vmem.arena_destroy(&ast_arena)
         strings_allocator := vmem.arena_allocator(&strings_arena)
 
-        interp := Interp{file = &file, strings_allocator = strings_allocator}
+        object_arena: vmem.Arena
+        err = vmem.arena_init_growing(&object_arena)
+        assert(err == nil)
+        defer vmem.arena_destroy(&ast_arena)
+        object_allocator := vmem.arena_allocator(&object_arena)
+
+        interp := Interp{
+            file = &file,
+            strings_allocator = strings_allocator,
+            object_allocator = object_allocator,
+        }
 
         if options.expr_mode {
-            value := evaluate_expression(&interp, cast(^Ast_Expression)ast)
-            fmt.println(value.(f32))
+            ref := evaluate_expression(&interp, cast(^Ast_Expression)ast)
+            fmt.println(ref.(f32))
         } else {
             evaluate(&interp, ast)
         }
