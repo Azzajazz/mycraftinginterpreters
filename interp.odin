@@ -600,6 +600,16 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                 assert(id == "clock")
                 return clock()
 
+            case ^Class:
+                instance := new(Instance, interp.object_allocator)
+                instance.class = id
+                
+                // @Incomplete: Populate the objects in this instance.
+                // Any non-copyable objects MUST NOT be referenced from a previous instance.
+
+                // @Incomplete: Call custom constructor if it exists.
+                return instance
+
             case:
                 report_error(interp.file, expr.span, "Attempt to call an expression that is not a function.")
             }

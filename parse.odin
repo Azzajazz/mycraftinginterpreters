@@ -1019,8 +1019,6 @@ parse_expression :: proc(parser: ^Parser, max_binding_power := MIN_BINDING_POWER
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Greater, left.span.start, right.span.end, parser)
         case .GreaterEqual:
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_GreaterEqual, left.span.start, right.span.end, parser)
-        case .Dot:
-            ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Property_Access, left.span.start, right.span.start, parser)
         }
 
         assert(ast_operator != nil)
@@ -1112,17 +1110,34 @@ parse_expression_leaf :: proc(parser: ^Parser) -> ^Ast_Expression {
     // known to be invalid at parsing time), but we defer these cases to the evaluator
     // for the sake of simplicity.
 
+    // Property access is handled here too, since it has the same binding power as function calls.
+
     next := next_token(parser)
-    for next.type == .LeftParen {
-        call := new_ast_node(Ast_Call, token.code_index, 0 /* To be filled in later */, parser)
+    for next.type == .LeftParen || next.type == .Dot {
+        if next.type == .LeftParen {
+            call := new_ast_node(Ast_Call, token.code_index, 0 /* To be filled in later */, parser)
 
-        parse_argument_list(parser, get_token_span(parser.file, token), &call.args)
+            parse_argument_list(parser, get_token_span(parser.file, token), &call.args)
 
-        // @Temporary @Hack.
-        call.span.end = parser.tokens[parser.token_index].code_index
-        call.identifier_expr = expr
+            // @Temporary @Hack.
+            call.span.end = parser.tokens[parser.token_index].code_index
+            call.identifier_expr = expr
 
-        expr = call
+            expr = call
+        } else {
+            consume_token(parser) // Consume the '.'
+            ident := expect_token(parser, .Identifier, "The right hand side of a property access must be a single identifier.");
+
+            right := new_ast_node(Ast_Var, token.code_index, token.code_index + len(token.value),  parser)
+            right.name = token.value
+
+            access := new_ast_node(Ast_Property_Access, expr.span.start, right.span.start, parser)
+            access.left = expr
+            access.right = right
+
+            expr = access
+        }
+
         next = next_token(parser)
     }
 
