@@ -20,7 +20,7 @@ Class :: struct {
 
 Instance :: struct {
     class: ^Class,
-    //objects: map[string]Value,
+    objects: map[string]Reference,
 }
 
 Object :: union {
@@ -193,22 +193,10 @@ report_error :: proc(file: ^Lox_File, span: Lexical_Span, format: string, args: 
 evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_ref: Reference, did_return: bool) {
     #partial switch ast.type {
     case .Function:
-        ast_function := cast(^Ast_Function)ast
-
-        function := new(Function, interp.object_allocator)
-        function.ast = ast_function
-        function.enclosing_environment = interp.current_environment
-
-        interp.current_environment.objects[ast_function.name] = function
+        define_in_pool(interp, ast, &interp.current_environment.objects)
 
     case .Class:
-        ast_class := cast(^Ast_Class)ast
-
-        class := new(Class, interp.object_allocator)
-        class.ast = ast_class
-        class.enclosing_environment = interp.current_environment
-
-        interp.current_environment.objects[ast_class.name] = class
+        define_in_pool(interp, ast, &interp.current_environment.objects)
 
     case .Scope:
         scope := cast(^Ast_Scope)ast
@@ -308,9 +296,7 @@ evaluate :: proc(interp: ^Interp, ast: ^Ast) -> (return_ref: Reference, did_retu
         }
 
     case .VarDefinition:
-        ast_var_def := cast(^Ast_Var_Definition)ast
-        ref := evaluate_expression(interp, ast_var_def.value, ast_var_def.name)
-        interp.current_environment.objects[ast_var_def.name] = ref
+        define_in_pool(interp, ast, &interp.current_environment.objects)
 
     case .Return:
         ast_return := cast(^Ast_Return)ast
@@ -602,12 +588,15 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
 
             case ^Class:
                 instance := new(Instance, interp.object_allocator)
+                // @Hack: Ideally we'd use a different allocator here.
+                instance.objects.allocator = context.temp_allocator 
                 instance.class = id
-                
-                // @Incomplete: Populate the objects in this instance.
-                // Any non-copyable objects MUST NOT be referenced from a previous instance.
 
                 // @Incomplete: Call custom constructor if it exists.
+                for definition in id.ast.body.children {
+                    define_in_pool(interp, definition, &instance.objects)
+                }
+
                 return instance
 
             case:
@@ -618,6 +607,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             ast_assign := cast(^Ast_Assign)expr
 
             // @Temporary. Support more things.
+            // @TODO: Should support property access, e.g.
             assert(ast_assign.left.type == .Var)
             left := cast(^Ast_Var)ast_assign.left
 
@@ -625,6 +615,22 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             ref_slot^ = evaluate_expression(interp, ast_assign.right)
 
             return ref_slot^
+
+        case .PropertyAccess:
+            ast_access := cast(^Ast_Property_Access)expr
+
+            left := evaluate_expression(interp, ast_access.left)
+            left_instance, left_is_instance := left.(^Instance)
+            if !left_is_instance {
+                report_error(interp.file, ast_access.left.span, "Accessing a property is only valid on instances of a class. Here, the left hand side has type %v.", get_type_name_from_ref(left))
+            }
+
+            assert(ast_access.right.type == .Var)
+            right := cast(^Ast_Var)ast_access.right
+
+            return left_instance.objects[right.name]
+
+            //report_internal_error("Property access cannot be interpreted yet.")
 
         case:
             report_internal_error("AST type %v is not an expression type.", expr.type)
@@ -657,5 +663,33 @@ convert_to_boolean :: proc(ref: Reference) -> bool {
         return false
     case:
         return true
+    }
+}
+
+define_in_pool :: proc(interp: ^Interp, definition: ^Ast, pool: ^map[string]Reference) {
+    assert(definition.type == .VarDefinition || definition.type == .Class || definition.type == .Function)
+    #partial switch definition.type {
+        case .VarDefinition:
+            ast_var_def := cast(^Ast_Var_Definition)definition
+            ref := evaluate_expression(interp, ast_var_def.value, ast_var_def.name)
+            pool[ast_var_def.name] = ref
+
+        case .Function:
+            ast_function := cast(^Ast_Function)definition
+
+            function := new(Function, interp.object_allocator)
+            function.ast = ast_function
+            function.enclosing_environment = interp.current_environment
+
+            pool[ast_function.name] = function
+
+        case .Class:
+            ast_class := cast(^Ast_Class)definition
+
+            class := new(Class, interp.object_allocator)
+            class.ast = ast_class
+            class.enclosing_environment = interp.current_environment
+
+            pool[ast_class.name] = class
     }
 }

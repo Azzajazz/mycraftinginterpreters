@@ -1128,8 +1128,8 @@ parse_expression_leaf :: proc(parser: ^Parser) -> ^Ast_Expression {
             consume_token(parser) // Consume the '.'
             ident := expect_token(parser, .Identifier, "The right hand side of a property access must be a single identifier.");
 
-            right := new_ast_node(Ast_Var, token.code_index, token.code_index + len(token.value),  parser)
-            right.name = token.value
+            right := new_ast_node(Ast_Var, ident.code_index, ident.code_index + len(ident.value),  parser)
+            right.name = ident.value
 
             access := new_ast_node(Ast_Property_Access, expr.span.start, right.span.start, parser)
             access.left = expr

@@ -2,10 +2,9 @@ class Foo {
     var x = 5;
 
     fun fooMethod() {
-        return x;
+        return this.x;
     }
 }
 
 var foo = Foo();
 print foo.x;
-print foo.fooMethod();
