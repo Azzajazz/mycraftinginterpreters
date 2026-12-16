@@ -1,5 +1,20 @@
 This is just a list to write down stuff to do as I come across it.
 
+Test generating:
+
+Failing tests:
+    - assignment/grouping.lox
+    - assignment/infix_operator.lox
+    - assignment/prefix_operator.lox
+
+Tests using features we don't have:
+    - assignment/to_this.lox
+    - closure/close_over_method_parameter.lox
+
+
+
+
+
 - Classes
     - Do classes close over things? Probably no.
     - Can closures inside a class access things outside a class? Probably no.

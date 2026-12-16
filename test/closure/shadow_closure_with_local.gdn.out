@@ -1,3 +1,5 @@
+#stderr
+b0:
 #exit_code
 i:0
 #stdout
@@ -5,5 +7,3 @@ b23:closure
 shadow
 closure
 
-#stderr
-b0:

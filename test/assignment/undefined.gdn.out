@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b192:test/assignment/undefined.lox(1:1) Error: Variable 'unknown' was used, but it hasn't been defined yet.
+    unknown = "what"; // expect runtime error: Undefined variable 'unknown'.
+    ^^^^^^^
+
+#stdout
+b0:
