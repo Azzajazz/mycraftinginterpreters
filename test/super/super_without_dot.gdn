@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b32:test/super/super_without_dot.lox
+lend

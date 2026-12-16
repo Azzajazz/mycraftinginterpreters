@@ -1,5 +1,5 @@
 #command
 l:
 b24:./mycraftinginterpreters
-b39:test/operator/greater_num_nonnum.lox
+b36:test/operator/greater_num_nonnum.lox
 lend

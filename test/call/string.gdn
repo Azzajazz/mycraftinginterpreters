@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b20:test/call/string.lox
+lend

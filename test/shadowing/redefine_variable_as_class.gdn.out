@@ -3,7 +3,7 @@ b219:test/shadowing/redefine_variable_as_class.lox(2:1) Error: Cannot define a c
     class name {} // Expect error: redeclaration of name.
     ^^^^^^
 
-#exit_code
-i:1
 #stdout
 b0:
+#exit_code
+i:1

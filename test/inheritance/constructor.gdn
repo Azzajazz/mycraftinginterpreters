@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b32:test/inheritance/constructor.lox
+lend

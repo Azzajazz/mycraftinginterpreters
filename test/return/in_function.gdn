@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b27:test/return/in_function.lox
+lend

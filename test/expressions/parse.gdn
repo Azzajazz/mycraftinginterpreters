@@ -2,7 +2,7 @@
 l:
 b24:./mycraftinginterpreters
 b26:test/expressions/parse.lox
-b9:-ast-dump
-b11:-parse-only
 b10:-expr-mode
+b11:-parse-only
+b9:-ast-dump
 lend

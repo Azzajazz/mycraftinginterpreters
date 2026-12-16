@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b35:test/field/set_evaluation_order.lox
+lend

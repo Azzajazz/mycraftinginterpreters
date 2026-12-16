@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b35:test/comments/only_line_comment.lox
+lend

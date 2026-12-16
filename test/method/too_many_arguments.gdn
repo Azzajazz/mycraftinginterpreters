@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b34:test/method/too_many_arguments.lox
+lend

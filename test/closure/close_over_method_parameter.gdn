@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b44:test/closure/close_over_method_parameter.lox
+lend

@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b40:test/super/this_in_superclass_method.lox
+lend

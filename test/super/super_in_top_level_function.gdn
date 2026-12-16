@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b42:test/super/super_in_top_level_function.lox
+lend

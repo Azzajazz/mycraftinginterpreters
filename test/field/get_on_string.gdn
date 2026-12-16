@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b28:test/field/get_on_string.lox
+lend

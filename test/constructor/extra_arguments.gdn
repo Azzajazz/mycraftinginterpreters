@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b36:test/constructor/extra_arguments.lox
+lend

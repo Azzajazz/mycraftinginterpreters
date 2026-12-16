@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b30:test/benchmark/method_call.lox
+lend

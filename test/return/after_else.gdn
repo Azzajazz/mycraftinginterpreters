@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b26:test/return/after_else.lox
+lend

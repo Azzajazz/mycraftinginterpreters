@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b33:test/field/get_and_set_method.lox
+lend

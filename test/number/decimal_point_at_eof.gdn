@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b36:test/number/decimal_point_at_eof.lox
+lend

@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b25:test/if/class_in_else.lox
+lend

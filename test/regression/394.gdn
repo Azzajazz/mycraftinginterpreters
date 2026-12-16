@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b23:test/regression/394.lox
+lend

@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b51:test/super/super_in_closure_in_inherited_method.lox
+lend

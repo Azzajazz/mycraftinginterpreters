@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b46:test/constructor/return_in_nested_function.lox
+lend

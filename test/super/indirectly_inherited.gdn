@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b35:test/super/indirectly_inherited.lox
+lend

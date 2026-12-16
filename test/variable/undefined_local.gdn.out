@@ -3,5 +3,7 @@ i:1
 #stdout
 b0:
 #stderr
-b67:ERROR: Could not open source file test/variable/undefined_local.l.
+b216:test/variable/undefined_local.lox(2:9) Error: Variable 'notDefined' was used, but it hasn't been defined yet.
+      print notDefined;  // expect runtime error: Undefined variable 'notDefined'.
+            ^^^^^^^^^^
 

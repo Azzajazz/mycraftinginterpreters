@@ -1,5 +1,5 @@
-#exit_code
-i:0
+#stderr
+b0:
 #stdout
 b292:LeftParen ( null
 RightParen ) null
@@ -21,5 +21,5 @@ Slash / null
 Dot . null
 Eof  null
 
-#stderr
-b0:
+#exit_code
+i:0

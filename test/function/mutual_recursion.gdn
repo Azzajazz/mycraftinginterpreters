@@ -1,5 +1,5 @@
 #command
 l:
 b24:./mycraftinginterpreters
-b33:test/function/mutual_recursion.lox
+b34:test/function/mutual_recursion.lox
 lend

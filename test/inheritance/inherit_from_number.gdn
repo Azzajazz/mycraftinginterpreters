@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b40:test/inheritance/inherit_from_number.lox
+lend

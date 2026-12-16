@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b34:test/logical_operator/or_truth.lox
+lend

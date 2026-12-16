@@ -1,7 +1,9 @@
-#exit_code
-i:1
+#stderr
+b153:test/function/mutual_recursion.lox(3:10) Error: Variable 'isOdd' was used, but it hasn't been defined yet.
+      return isOdd(n - 1);
+             ^^^^^
+
 #stdout
 b0:
-#stderr
-b69:ERROR: Could not open source file test/function/mutual_recursion.lo.
-
+#exit_code
+i:1

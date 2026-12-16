@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b41:test/constructor/call_init_explicitly.lox
+lend

@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b37:test/string/error_after_multiline.lox
+lend

@@ -11,6 +11,7 @@ Native_Function :: distinct string
 Function :: struct {
     ast: ^Ast_Function,
     enclosing_environment: ^Environment,
+    this_binding: ^Instance,
 }
 
 Class :: struct {
@@ -106,6 +107,7 @@ Interp :: struct {
     file: ^Lox_File,
 
     current_environment: ^Environment,
+    this_binding: ^Instance,
 
     // @Temporary? Linear allocator to store runtime constructed strings.
     strings_allocator: runtime.Allocator,
@@ -336,6 +338,10 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
 
         case .Nil:
             return nil
+
+        case .This:
+            assert(interp.this_binding != nil)
+            return interp.this_binding
 
         case .Negate:
             ast_negate := cast(^Ast_Negate)expr
@@ -572,6 +578,8 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                     env.objects[id.ast.params[i]] = ref
                 }
 
+                interp.this_binding = id.this_binding
+
                 interp.current_environment = env
                 defer interp.current_environment = old_env
                 
@@ -594,7 +602,10 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
 
                 // @Incomplete: Call custom constructor if it exists.
                 for definition in id.ast.body.children {
-                    define_in_pool(interp, definition, &instance.objects)
+                    ref := define_in_pool(interp, definition, &instance.objects)
+                    if function, is_function := ref.(^Function); is_function {
+                        function.this_binding = instance
+                    }
                 }
 
                 return instance
@@ -630,8 +641,6 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
 
             return left_instance.objects[right.name]
 
-            //report_internal_error("Property access cannot be interpreted yet.")
-
         case:
             report_internal_error("AST type %v is not an expression type.", expr.type)
     }
@@ -666,13 +675,15 @@ convert_to_boolean :: proc(ref: Reference) -> bool {
     }
 }
 
-define_in_pool :: proc(interp: ^Interp, definition: ^Ast, pool: ^map[string]Reference) {
+define_in_pool :: proc(interp: ^Interp, definition: ^Ast, pool: ^map[string]Reference) -> Reference {
     assert(definition.type == .VarDefinition || definition.type == .Class || definition.type == .Function)
     #partial switch definition.type {
         case .VarDefinition:
             ast_var_def := cast(^Ast_Var_Definition)definition
             ref := evaluate_expression(interp, ast_var_def.value, ast_var_def.name)
+
             pool[ast_var_def.name] = ref
+            return ref
 
         case .Function:
             ast_function := cast(^Ast_Function)definition
@@ -682,6 +693,7 @@ define_in_pool :: proc(interp: ^Interp, definition: ^Ast, pool: ^map[string]Refe
             function.enclosing_environment = interp.current_environment
 
             pool[ast_function.name] = function
+            return function
 
         case .Class:
             ast_class := cast(^Ast_Class)definition
@@ -691,5 +703,8 @@ define_in_pool :: proc(interp: ^Interp, definition: ^Ast, pool: ^map[string]Refe
             class.enclosing_environment = interp.current_environment
 
             pool[ast_class.name] = class
+            return class
     }
+
+    unreachable()
 }

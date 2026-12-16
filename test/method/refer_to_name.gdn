@@ -1,0 +1,5 @@
+#command
+l:
+b24:./mycraftinginterpreters
+b29:test/method/refer_to_name.lox
+lend
