@@ -1,0 +1,14 @@
+#stderr
+b244:test/number/decimal_point_at_eof.lox(2:4) Error: The right hand side of a property access must be a single identifier.
+    123.
+       ^
+
+test/number/decimal_point_at_eof.lox(2:4) Error: Statements must be followed by a ';'.
+    123.
+       ^
+
+
+#exit_code
+i:1
+#stdout
+b0:

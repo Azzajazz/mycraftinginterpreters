@@ -1,8 +1,5 @@
 This is just a list to write down stuff to do as I come across it.
 
-- number/decimal_point_at_eof.lox
-- number/trailing_dot.lox
-
 Failing tests:
     - assignment/grouping.lox
     - assignment/infix_operator.lox
@@ -65,6 +62,7 @@ Unclear what we want:
 - Integer types
 
 ! Error message strategies. When are they recoverable? How do we recover from them? Etc.
+    - number/trailing_dot.lox
     When parsing:
         - Errors that stop the parsing process completely.
         - Errors that the parser can recover from by looking for some future character.
