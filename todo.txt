@@ -1,11 +1,5 @@
 This is just a list to write down stuff to do as I come across it.
 
-Failing tests:
-    - assignment/grouping.lox
-
-    - assignment/infix_operator.lox
-    - assignment/prefix_operator.lox
-
 ----------------------------------------------------------------------
 
 Tests using features we don't have:
