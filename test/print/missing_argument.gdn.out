@@ -1,0 +1,9 @@
+#stdout
+b0:
+#exit_code
+i:1
+#stderr
+b103:test/print/missing_argument.lox(2:6) Error: Expected an expression, but got ';'.
+    print;
+         ^
+

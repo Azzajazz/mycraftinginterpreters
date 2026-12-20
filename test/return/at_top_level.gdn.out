@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b187:test/return/at_top_level.lox(1:1) Error: Return can only be used inside the body of a function.
+    return "wat"; // Error at 'return': Can't return from top-level code.
+    ^^^^^^^^^^^^
+
+#stdout
+b0:

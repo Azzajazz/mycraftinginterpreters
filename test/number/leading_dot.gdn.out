@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b93:test/number/leading_dot.lox(2:1) Error: Expected an expression, but got '.'.
+    .123;
+    ^
+
+#stdout
+b0:

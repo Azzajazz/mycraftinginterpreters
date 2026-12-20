@@ -1,0 +1,9 @@
+#stdout
+b0:
+#stderr
+b136:test/while/class_in_body.lox(2:14) Error: Expected an expression, but got 'class'.
+    while (true) class Foo {}
+                 ^^^^^
+
+#exit_code
+i:1

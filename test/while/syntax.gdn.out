@@ -1,0 +1,12 @@
+#stdout
+b12:1
+2
+3
+0
+1
+2
+
+#stderr
+b0:
+#exit_code
+i:0

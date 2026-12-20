@@ -1,0 +1,9 @@
+#stdout
+b0:
+#stderr
+b127:test/if/class_in_then.lox(2:11) Error: Expected an expression, but got 'class'.
+    if (true) class Foo {}
+              ^^^^^
+
+#exit_code
+i:1

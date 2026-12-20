@@ -1,0 +1,10 @@
+#exit_code
+i:0
+#stdout
+b22:false
+true
+false
+true
+
+#stderr
+b0:

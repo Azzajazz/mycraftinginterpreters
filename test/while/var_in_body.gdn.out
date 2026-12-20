@@ -1,0 +1,9 @@
+#stdout
+b0:
+#stderr
+b126:test/while/var_in_body.lox(2:14) Error: Expected an expression, but got 'var'.
+    while (true) var foo;
+                 ^^^
+
+#exit_code
+i:1

@@ -1,0 +1,8 @@
+#exit_code
+i:0
+#stdout
+b12:inner
+outer
+
+#stderr
+b0:
