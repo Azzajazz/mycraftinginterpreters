@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b215:test/assignment/infix_operator.lox(3:1) Error: Attempt to assign to a non-assignable expression. Only identifiers are assignable.
+    a + b = "value"; // Error at '=': Invalid assignment target.
+    ^^^^^^^^^^^^^^^
+
+#stdout
+b0:

@@ -8,6 +8,7 @@ import "core:fmt"
 import "core:os"
 import "core:reflect"
 import "core:strconv"
+import "core:strings"
 
 // @TODO: Adding new AST nodes is error-prone and requires:
 //   - adding an entry to Ast_Type
@@ -1042,6 +1043,25 @@ parse_expression :: proc(
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Greater, left.span.start, right.span.end, parser)
         case .GreaterEqual:
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_GreaterEqual, left.span.start, right.span.end, parser)
+        }
+
+        // @Hack @Workaround @Brittle
+        // We would like to do this in the analyzer, but locations of parentheses is not information that
+        // we store in the AST (there's really no need; the AST structure implies grouping of expressions).
+        // Therefore, we have to handle this specific case for assignment in the parser:
+        //
+        // (a) = 5; <---- invalid.
+        //
+        // To avoid storing anything in the parser, we search backwards from the '=' until the first
+        // non-space character. If it's a closing parenthesis, then no good. Throw an error.
+        if maybe_operator.type == .Equal {
+            index := maybe_operator.code_index - 1
+            for index > 0 && strings.is_space(cast(rune)parser.file.code[index]) {
+                index -= 1
+            }
+            if parser.file.code[index] == ')' {
+                report_error(parser.file, left.span, "The left hand side of an assignment cannot be parenthesized.");
+            }
         }
 
         assert(ast_operator != nil)

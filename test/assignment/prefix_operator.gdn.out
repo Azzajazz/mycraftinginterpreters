@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b210:test/assignment/prefix_operator.lox(2:1) Error: Attempt to assign to a non-assignable expression. Only identifiers are assignable.
+    !a = "value"; // Error at '=': Invalid assignment target.
+    ^^^^^^^^^^^^
+
+#stdout
+b0:

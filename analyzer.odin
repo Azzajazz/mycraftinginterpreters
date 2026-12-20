@@ -293,7 +293,9 @@ analyze :: proc(analyzer: ^Analyzer, ast: ^Ast) {
 
         analyze(analyzer, ast_assign.left)
         // @Temporary. Support more things here.
-        assert(ast_assign.left.type == .Var)
+        if ast_assign.left.type != .Var {
+            report_error(analyzer.file, ast.span, "Attempt to assign to a non-assignable expression. Only identifiers are assignable.")
+        }
         left := cast(^Ast_Var)ast_assign.left
 
         // If we are assigning to a variable that isn't defined, then that's an error.

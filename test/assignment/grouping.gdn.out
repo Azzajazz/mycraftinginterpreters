@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b172:test/assignment/grouping.lox(2:2) Error: The left hand side of an assignment cannot be parenthesized.
+    (a) = "value"; // Error at '=': Invalid assignment target.
+     ^
+
+#stdout
+b0:
