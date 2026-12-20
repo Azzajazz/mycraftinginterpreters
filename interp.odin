@@ -611,7 +611,7 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
                 return instance
 
             case:
-                report_error(interp.file, expr.span, "Attempt to call an expression that is not a function.")
+                report_error(interp.file, expr.span, "Attempt to call an expression that is not a function or a class.")
             }
 
         case .Assign:

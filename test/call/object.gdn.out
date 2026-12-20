@@ -1,0 +1,9 @@
+#stdout
+b0:
+#stderr
+b181:test/call/object.lox(4:1) Error: Attempt to call an expression that is not a function or a class.
+    foo(); // expect runtime error: Can only call functions and classes.
+    ^^^^^
+
+#exit_code
+i:1
