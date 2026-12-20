@@ -967,42 +967,56 @@ parse_statement :: proc(parser: ^Parser) -> ^Ast_Statement {
             ast = parse_expression(parser)
     }
 
-    // @Cleanup: Does this make sense here, or should it be somewhere else?
     expect_token(parser, .Semicolon, "Statements must be followed by a ';'.")
     return ast
 }
 
-MIN_BINDING_POWER :: 5 // @Volatile: Must be updated with binding_powers.
-binding_powers := map[Token_Type]int{
-    .Less = 5,
-    .LessEqual = 5,
-    .Greater = 5,
-    .GreaterEqual = 5,
-    .EqualEqual = 6,
-    .BangEqual = 6,
-    .Plus = 10,
-    .Minus = 10,
-    .Star = 20,
-    .Slash = 20,
-    .Equal = 30,
-    .Dot = 40,
+Binary_Operator_Info :: struct {
+    binding_power: int,
+    associativity: enum {Left, Right},
+}
+binary_operator_infos := map[Token_Type]Binary_Operator_Info{
+    .Equal = {10, .Right},
+    .EqualEqual = {20, .Left},
+    .BangEqual = {20, .Left},
+    .Less = {30, .Left},
+    .LessEqual = {30, .Left},
+    .Greater = {30, .Left},
+    .GreaterEqual = {30, .Left},
+    .Plus = {40, .Left},
+    .Minus = {40, .Left},
+    .Star = {50, .Left},
+    .Slash = {50, .Left},
+    .Dot = {60, .Left},
 }
 
-parse_expression :: proc(parser: ^Parser, max_binding_power := MIN_BINDING_POWER) -> ^Ast_Expression {
-    left := parse_expression_leaf(parser)
-    maybe_operator := next_token(parser)
-    binding_power, has_binding := binding_powers[maybe_operator.type]
+parse_expression :: proc(
+    parser: ^Parser, left: ^Ast_Expression = nil, min_binding_power := -1
+) -> ^Ast_Expression {
+    left := left
+    if left == nil {
+        left = parse_expression_leaf(parser)
+    }
 
-    for has_binding {
+    for {
+        maybe_operator := next_token(parser)
+        op_info, has_op_info := binary_operator_infos[maybe_operator.type]
+
+        binding_power_is_small := op_info.binding_power < min_binding_power ||
+            (op_info.associativity == .Left && op_info.binding_power <= min_binding_power)
+            
+        if !has_op_info || binding_power_is_small do return left
         consume_token(parser) // Actually consume the operator.
-        
+
+        leaf := parse_expression_leaf(parser)
+
         right: ^Ast_Expression
-        if binding_power > max_binding_power {
-            right = parse_expression(parser, binding_power)
+        if binding_power_is_small {
+            right = leaf
         } else {
-            right = parse_expression_leaf(parser)
+            right = parse_expression(parser, leaf, op_info.binding_power)
         }
-        
+
         // @Incomplete: Parse all operator types.
         ast_operator: ^Ast_Binary_Operator
         #partial switch maybe_operator.type {
@@ -1033,11 +1047,7 @@ parse_expression :: proc(parser: ^Parser, max_binding_power := MIN_BINDING_POWER
         assert(ast_operator != nil)
         ast_operator.left = left
         ast_operator.right = right
-
         left = ast_operator
-
-        maybe_operator = next_token(parser)
-        binding_power, has_binding = binding_powers[maybe_operator.type]
     }
 
     return left

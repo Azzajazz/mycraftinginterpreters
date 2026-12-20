@@ -1,11 +1,1 @@
-class Foo {
-    var x = 5;
-
-    fun fooMethod() {
-        return this.x;
-    }
-}
-
-var foo = Foo();
-print foo.x;
-print foo.fooMethod();
+print 2 + 3 * 4 + 5;
