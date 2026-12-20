@@ -195,14 +195,15 @@ lex_token :: proc(lexer: ^Lexer, silent := false) -> Token {
             string_start_index := lexer.code_index
             advance_lexer(lexer, 1)
             for lexer.code_index < len(lexer.file.code) && lexer.file.code[lexer.code_index] != '"' {
-                if lexer.file.code[lexer.code_index] == '\n' {
-                    if !silent do report_lex_error(lexer.file, token, "Strings must be terminated on the same line they start on.")
-                }
                 advance_lexer(lexer, 1)
             }
 
             if lexer.code_index >= len(lexer.file.code) {
-                if !silent do report_lex_error(lexer.file, token, "Expected a string to be terminated, but it wasn't.")
+                open_quote_span := Lexical_Span {
+                    start = string_start_index,
+                    end = string_start_index + 1
+                }
+                if !silent do report_error(lexer.file, open_quote_span, "Expected a string to be terminated, but it wasn't. This error marks the start of the string.")
             }
 
             assert(lexer.file.code[lexer.code_index] == '"')

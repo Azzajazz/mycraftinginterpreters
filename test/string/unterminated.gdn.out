@@ -1,0 +1,9 @@
+#stdout
+b0:
+#exit_code
+i:1
+#stderr
+b176:test/string/unterminated.lox(2:1) Error: Expected a string to be terminated, but it wasn't. This error marks the start of the string.
+    "this string has no close quote
+    ^
+

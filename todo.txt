@@ -1,12 +1,12 @@
 This is just a list to write down stuff to do as I come across it.
 
+    - string/error_after_multiline.lox
+    - string/multiline.lox
+
 Failing tests:
     - assignment/grouping.lox
     - assignment/infix_operator.lox
     - assignment/prefix_operator.lox
-    - string/error_after_multiline.lox
-    - string/multiline.lox
-    - string/unterminated.lox
 
 ----------------------------------------------------------------------
 
@@ -63,6 +63,7 @@ Unclear what we want:
 
 ! Error message strategies. When are they recoverable? How do we recover from them? Etc.
     - number/trailing_dot.lox
+    - string/unterminated.lox
     When parsing:
         - Errors that stop the parsing process completely.
         - Errors that the parser can recover from by looking for some future character.

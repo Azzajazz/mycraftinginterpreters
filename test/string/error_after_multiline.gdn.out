@@ -1,0 +1,9 @@
+#stdout
+b0:
+#stderr
+b178:test/string/error_after_multiline.lox(7:1) Error: Variable 'err' was used, but it hasn't been defined yet.
+    err; // // expect runtime error: Undefined variable 'err'.
+    ^^^
+
+#exit_code
+i:1
