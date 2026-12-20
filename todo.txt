@@ -1,11 +1,12 @@
 This is just a list to write down stuff to do as I come across it.
 
+- number/decimal_point_at_eof.lox
+- number/trailing_dot.lox
+
 Failing tests:
     - assignment/grouping.lox
     - assignment/infix_operator.lox
     - assignment/prefix_operator.lox
-    - number/decimal_point_at_eof.lox
-    - number/trailing_dot.lox
     - string/error_after_multiline.lox
     - string/multiline.lox
     - string/unterminated.lox

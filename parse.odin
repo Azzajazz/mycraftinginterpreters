@@ -580,14 +580,23 @@ next_token :: proc(parser: ^Parser) -> Token {
 expect_token :: proc(parser: ^Parser, token_type: Token_Type, format: string, args: ..any) -> (token: Token, ok: bool) #optional_ok {
     token = consume_token(parser)
 
-    if token.type != token_type {
-        had_error = true
-        report_lex_error(parser.file, token, format, ..args)
-
-        return Token{}, false
+    if token.type == token_type {
+        return token, true
     }
 
-    return token, true
+    // Everything underneath here is a failure case.
+    had_error = true
+
+    token_to_mark := token
+    if token.type == .Eof {
+        // Marking the current token (i.e. the EOF token) is not helpful here, since it's invisible.
+        // Mark the previous token instead.
+        assert(parser.token_index >= 2)
+        token_to_mark = parser.tokens[parser.token_index - 2]
+    }
+
+    report_lex_error(parser.file, token_to_mark, format, ..args)
+    return Token{}, false
 }
 
 skip_to_token :: proc(parser: ^Parser, token_type: Token_Type) {
