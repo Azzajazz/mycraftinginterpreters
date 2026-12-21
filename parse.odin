@@ -49,6 +49,8 @@ Ast_Type :: enum {
    
     Negate,
     Not,
+    And,
+    Or,
 
     Plus,
     Times,
@@ -199,6 +201,8 @@ Ast_Binary_Operator :: struct {
     right: ^Ast_Expression,
 }
 
+Ast_And             :: distinct Ast_Binary_Operator
+Ast_Or              :: distinct Ast_Binary_Operator
 Ast_Plus            :: distinct Ast_Binary_Operator
 Ast_Minus           :: distinct Ast_Binary_Operator
 Ast_Times           :: distinct Ast_Binary_Operator
@@ -249,6 +253,8 @@ ast_types := map[typeid]Ast_Type {
     Ast_This = .This,
     Ast_Negate = .Negate,
     Ast_Not = .Not,
+    Ast_And = .And,
+    Ast_Or = .Or,
     Ast_Plus = .Plus,
     Ast_Minus = .Minus,
     Ast_Times = .Times,
@@ -490,6 +496,8 @@ dump_ast :: proc(ast: ^Ast, indent := 0) {
         dump_ast(operator.operand, indent + 1)
 
     case .Assign: fallthrough
+    case .And: fallthrough
+    case .Or: fallthrough
     case .Plus: fallthrough
     case .Minus: fallthrough
     case .Times: fallthrough
@@ -984,6 +992,8 @@ binary_operator_infos := map[Token_Type]Binary_Operator_Info{
     .LessEqual = {30, .Left},
     .Greater = {30, .Left},
     .GreaterEqual = {30, .Left},
+    .Or = {35, .Left},
+    .And = {36, .Left},
     .Plus = {40, .Left},
     .Minus = {40, .Left},
     .Star = {50, .Left},
@@ -1021,6 +1031,10 @@ parse_expression :: proc(
         // @Incomplete: Parse all operator types.
         ast_operator: ^Ast_Binary_Operator
         #partial switch maybe_operator.type {
+        case .And:
+            ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_And, left.span.start, right.span.end, parser)
+        case .Or:
+            ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Or, left.span.start, right.span.end, parser)
         case .Plus:
             ast_operator = cast(^Ast_Binary_Operator)new_ast_node(Ast_Plus, left.span.start, right.span.end, parser)
         case .Minus:

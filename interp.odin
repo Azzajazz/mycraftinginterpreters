@@ -362,6 +362,32 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             result := convert_to_boolean(operand)
             return !result
 
+        case .And:
+            ast_and := cast(^Ast_And)expr
+
+            left := evaluate_expression(interp, ast_and.left)
+            left_truthy := convert_to_boolean(left)
+            if !left_truthy {
+                return left;
+            }
+
+            // Evaluate `right` after checking truthiness of `left` to support short-circuiting.
+            right := evaluate_expression(interp, ast_and.right)
+            return right
+
+        case .Or:
+            ast_or := cast(^Ast_Or)expr
+
+            left := evaluate_expression(interp, ast_or.left)
+            left_truthy := convert_to_boolean(left)
+            if left_truthy {
+                return left;
+            }
+
+            // Evaluate `right` after checking truthiness of `left` to support short-circuiting.
+            right := evaluate_expression(interp, ast_or.right)
+            return right
+
         case .Plus:
             ast_plus := cast(^Ast_Plus)expr
             left := evaluate_expression(interp, ast_plus.left)

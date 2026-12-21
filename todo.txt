@@ -1,12 +1,13 @@
 This is just a list to write down stuff to do as I come across it.
 
+- logical_operator/*
+
 ----------------------------------------------------------------------
 
 Tests using features we don't have:
     - assignment/to_this.lox
     - closure/close_over_method_parameter.lox
     - field/*
-    - logical_operator/*
     - super/*
     - inheritance/*
     - method/*

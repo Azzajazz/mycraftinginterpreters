@@ -216,6 +216,8 @@ analyze :: proc(analyzer: ^Analyzer, ast: ^Ast) {
 
         analyze(analyzer, ast_op.operand)
 
+    case .And: fallthrough
+    case .Or: fallthrough
     case .Plus: fallthrough
     case .Minus: fallthrough
     case .Times: fallthrough
