@@ -1,0 +1,9 @@
+#exit_code
+i:0
+#stdout
+b8:bar
+1
+2
+
+#stderr
+b0:

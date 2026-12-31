@@ -643,15 +643,34 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
         case .Assign:
             ast_assign := cast(^Ast_Assign)expr
 
-            // @Temporary. Support more things.
-            // @TODO: Should support property access, e.g.
-            assert(ast_assign.left.type == .Var)
-            left := cast(^Ast_Var)ast_assign.left
+            #partial switch ast_assign.left.type {
+            case .Var:
+                left := cast(^Ast_Var)ast_assign.left
 
-            ref_slot, ref_slot_found := lookup_identifier(interp, left.name, left.hops_to_resolve)
-            ref_slot^ = evaluate_expression(interp, ast_assign.right)
+                ref_slot, ref_slot_found := lookup_identifier(interp, left.name, left.hops_to_resolve)
+                assert(ref_slot_found)
+                ref_slot^ = evaluate_expression(interp, ast_assign.right)
 
-            return ref_slot^
+                return ref_slot^
+
+            // @Cleanup: Can probably be unified with the PropertyAccess case below this one.
+            case .PropertyAccess:
+                ast_access := cast(^Ast_Property_Access)ast_assign.left
+
+                access_left := evaluate_expression(interp, ast_access.left)
+                access_left_instance, access_left_is_instance := access_left.(^Instance)
+                if !access_left_is_instance {
+                    report_error(interp.file, ast_access.left.span, "Accessing a property is only valid on instances of a class. Here, the left hand side has type %v.", get_type_name_from_ref(access_left))
+                }
+
+                assert(ast_access.right.type == .Var)
+                access_right := cast(^Ast_Var)ast_access.right
+
+                value := evaluate_expression(interp, ast_assign.right)
+                access_left_instance.objects[access_right.name] = value
+                return value
+            }
+            unreachable()
 
         case .PropertyAccess:
             ast_access := cast(^Ast_Property_Access)expr
@@ -665,6 +684,10 @@ evaluate_expression :: proc(interp: ^Interp, expr: ^Ast_Expression, initialized_
             assert(ast_access.right.type == .Var)
             right := cast(^Ast_Var)ast_access.right
 
+            value, has_value := left_instance.objects[right.name]
+            if !has_value {
+                report_error(interp.file, right.span, "Property %v does not exist on this instance.", right.name);
+            }
             return left_instance.objects[right.name]
 
         case:

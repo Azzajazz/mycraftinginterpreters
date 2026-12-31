@@ -1,0 +1,10 @@
+#exit_code
+i:0
+#stdout
+b40:bar value
+baz value
+bar value
+baz value
+
+#stderr
+b0:

@@ -294,36 +294,42 @@ analyze :: proc(analyzer: ^Analyzer, ast: ^Ast) {
         ast_assign := cast(^Ast_Assign)ast
 
         analyze(analyzer, ast_assign.left)
-        // @Temporary. Support more things here.
-        if ast_assign.left.type != .Var {
+
+        #partial switch ast_assign.left.type {
+        case .Var:
+            left := cast(^Ast_Var)ast_assign.left
+
+            // If we are assigning to a variable that isn't defined, then that's an error.
+            var_is_defined := false
+            lookup: #reverse for info in analyzer.scope_infos {
+                for def in info.defined_functions {
+                    if def == left.name {
+                        report_error(analyzer.file, ast.span, "Attempt to assign to a function definition '%v'.", left.name)
+                    }
+                }
+
+                for def in info.defined_classes {
+                    if def == left.name {
+                        report_error(analyzer.file, ast.span, "Attempt to assign to a class definition '%v'.", left.name)
+                    }
+                }
+
+                for def in info.defined_variables {
+                    if def == left.name {
+                        var_is_defined = true
+                        break lookup
+                    }
+                }
+            }
+
+            if !var_is_defined {
+                report_error(analyzer.file, ast.span, "Attempt to assign to variable '%v', but it wasn't declared yet.", left.name)
+            }
+
+        case .PropertyAccess: // Do nothing. @Incomplete: Once we add a type system, these semantics will change.
+
+        case:
             report_error(analyzer.file, ast.span, "Attempt to assign to a non-assignable expression. Only identifiers are assignable.")
-        }
-        left := cast(^Ast_Var)ast_assign.left
-
-        // If we are assigning to a variable that isn't defined, then that's an error.
-        var_is_defined := false
-        lookup: #reverse for info in analyzer.scope_infos {
-            for def in info.defined_functions {
-                if def == left.name {
-                    report_error(analyzer.file, ast.span, "Attempt to assign to a function definition '%v'.", left.name)
-                }
-            }
-
-            for def in info.defined_classes {
-                if def == left.name {
-                    report_error(analyzer.file, ast.span, "Attempt to assign to a class definition '%v'.", left.name)
-                }
-            }
-
-            for def in info.defined_variables {
-                if def == left.name {
-                    var_is_defined = true
-                    break lookup
-                }
-            }
-        }
-        if !var_is_defined {
-            report_error(analyzer.file, ast.span, "Attempt to assign to variable '%v', but it wasn't declared yet.", left.name)
         }
 
         analyze(analyzer, ast_assign.right)

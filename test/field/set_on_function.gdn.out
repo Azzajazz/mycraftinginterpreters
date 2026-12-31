@@ -1,0 +1,9 @@
+#exit_code
+i:1
+#stderr
+b231:test/field/set_on_function.lox(3:1) Error: Accessing a property is only valid on instances of a class. Here, the left hand side has type function.
+    foo.bar = "value"; // expect runtime error: Only instances have fields.
+    ^^^
+
+#stdout
+b0:

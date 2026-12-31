@@ -1,0 +1,9 @@
+#stdout
+b0:
+#exit_code
+i:1
+#stderr
+b159:test/field/undefined.lox(4:5) Error: Property bar does not exist on this instance.
+    foo.bar; // expect runtime error: Undefined property 'bar'.
+        ^^^
+
